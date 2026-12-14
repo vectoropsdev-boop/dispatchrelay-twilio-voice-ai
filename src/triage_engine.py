@@ -20,7 +20,7 @@ DEFAULT_CREWS: list[dict[str, Any]] = [
     {
         "crewId": "CREW-HAZ-01",
         "name": "Elena Vance (HazMat & Gas Master Tech)",
-        "specialties": ["GAS_OR_HAZMAT", "POWER_OR_HVAC_OUTAGE"],
+        "specialties": ["GAS_OR_HAZMAT"],
         "etaMinutes": 14,
         "zone": "Metro North / Central",
         "status": "AVAILABLE",
@@ -100,8 +100,8 @@ CATEGORY_RULES: list[tuple[str, str, int, re.Pattern[str], str]] = [
 
 ADDRESS_RE = re.compile(
     r"\b(\d{1,6}\s+[A-Za-z0-9.\s]{2,36}\s+"
-    r"(?:Street|St|Avenue|Ave|Boulevard|Blvd|Road|Rd|Drive|Dr|Lane|Ln|Way|Parkway|Pkwy|Plaza|Court|Ct|Suite|Ste|Building|Bldg)\b"
-    r"(?:[,\s]+(?:Suite|Ste|Unit|Floor|Fl|#)?\s*[A-Za-z0-9-]{1,12})?)",
+    r"(?:Street|St|Avenue|Ave|Boulevard|Blvd|Road|Rd|Drive|Dr|Lane|Ln|Way|Parkway|Pkwy|Plaza|Court|Ct|Building|Bldg)\b"
+    r"(?:[,\s]+(?:Suite|Ste|Unit|Floor|Fl|#)\s*[A-Za-z0-9-]{1,12})?)",
     re.IGNORECASE,
 )
 
