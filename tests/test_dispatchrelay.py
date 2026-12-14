@@ -35,6 +35,8 @@ class TestDispatchRelay(unittest.TestCase):
         sess = IncidentSession(call_sid="CA_TEST_HVAC_2")
         r1 = advance_triage(sess, "Our server room HVAC chiller failed at 1200 Mission Street, my name is Sarah Chen")
         self.assertEqual(sess.category, "POWER_OR_HVAC_OUTAGE")
+        self.assertEqual(sess.location, "1200 Mission Street")
+        self.assertEqual(sess.assigned_crew["crewId"], "CREW-HVAC-03")
         self.assertEqual(sess.caller_name, "Sarah Chen")
         self.assertEqual(sess.dispatch_status, "AWAITING_CONFIRM")
         self.assertFalse(r1["shouldSendSms"])
