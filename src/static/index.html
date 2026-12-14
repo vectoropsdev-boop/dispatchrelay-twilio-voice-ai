@@ -1,1 +1,282 @@
-<!-- init -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DispatchRelay — Twilio ConversationRelay Emergency Voice AI</title>
+<style>
+  :root {
+    --bg: #080e1a;
+    --card: #10192b;
+    --border: #1e2d48;
+    --cyan: #06b6d4;
+    --emerald: #10b981;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.5;
+  }
+  header {
+    display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+    padding: 16px 24px; border-bottom: 1px solid var(--border); background: #0b1324;
+  }
+  .brand { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; }
+  .brand span { color: var(--cyan); }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border-radius: 999px; font-size: 0.78rem; font-weight: 600;
+    border: 1px solid var(--border); background: #0f172a; color: var(--muted);
+  }
+  .pill.live { border-color: #065f46; color: #34d399; background: #052e22; }
+  main {
+    display: grid; grid-template-columns: 1.15fr 1fr; gap: 20px; padding: 20px 24px; max-width: 1440px; margin: 0 auto;
+  }
+  @media (max-width: 960px) { main { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+  }
+  h2 { margin: 0 0 12px; font-size: 1.02rem; color: #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+  .btn {
+    background: var(--cyan); color: #041018; border: none; border-radius: 8px;
+    padding: 8px 14px; font-weight: 700; cursor: pointer; font-size: 0.85rem;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn.secondary { background: #1e293b; color: #e2e8f0; border: 1px solid var(--border); }
+  .btn.danger { background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c; }
+  .btn.small { padding: 5px 10px; font-size: 0.78rem; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+  input[type="text"] {
+    flex: 1; min-width: 180px; background: #080e1a; color: var(--text);
+    border: 1px solid var(--border); border-radius: 8px; padding: 9px 12px; font-size: 0.9rem;
+  }
+  .chat-box {
+    height: 310px; overflow-y: auto; background: #070d18; border: 1px solid var(--border);
+    border-radius: 8px; padding: 12px; margin: 10px 0; font-size: 0.88rem;
+  }
+  .msg { margin-bottom: 10px; padding: 8px 10px; border-radius: 8px; max-width: 92%; }
+  .msg.caller { background: #172554; margin-left: auto; border: 1px solid #1e40af; }
+  .msg.agent { background: #0f172a; border: 1px solid #1e293b; }
+  .msg.system { background: #2a1808; border: 1px solid #92400e; color: #fcd34d; font-size: 0.8rem; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700;
+  }
+  .P0_CRITICAL { background: #450a0a; color: #fca5a5; border: 1px solid #dc2626; }
+  .P1_URGENT { background: #451a03; color: #fcd34d; border: 1px solid #d97706; }
+  .P2_STANDARD { background: #0f172a; color: #93c5fd; border: 1px solid #2563eb; }
+  .DISPATCHED { background: #052e16; color: #6ee7b7; border: 1px solid #059669; }
+  .incident-card {
+    background: #0a1222; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 10px;
+  }
+  .meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.82rem; color: var(--muted); margin-top: 8px; }
+  .meta-grid strong { color: var(--text); }
+  code { font-family: Consolas, monospace; font-size: 0.8rem; color: #67e8f9; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <div class="brand">Dispatch<span>Relay</span> · Twilio ConversationRelay Voice AI</div>
+    <div style="font-size:0.8rem;color:var(--muted);">Deterministic P0/P1 Emergency Field-Service Triage · Live Barge-In Interruption · Instant SMS &amp; Crew Dispatch</div>
+  </div>
+  <div class="row" style="margin:0;">
+    <span id="dashStatus" class="pill">Connecting Dashboard...</span>
+    <span id="twilioStatus" class="pill">Checking Twilio...</span>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>
+      <span>Live ConversationRelay Voice Simulator</span>
+      <span id="simStatus" class="pill">Idle</span>
+    </h2>
+    <div class="row">
+      <button class="btn" onclick="startSimCall()">Start Live Call Session</button>
+      <button class="btn danger small" onclick="sendInterrupt()">Simulate Barge-In Interrupt</button>
+      <button class="btn secondary small" onclick="sendDtmf('1')">DTMF 1 (Confirm)</button>
+      <button class="btn secondary small" onclick="sendDtmf('0')">DTMF 0 (Supervisor)</button>
+    </div>
+    <div class="row" style="font-size:0.78rem;color:var(--muted);">
+      <span>Quick Scenarios:</span>
+      <button class="btn secondary small" onclick="sendQuick('We smell natural gas near the boiler room at 410 Market Street Suite 200!')">P0 Gas Leak</button>
+      <button class="btn secondary small" onclick="sendQuick('A commercial water pipe burst and is flooding 880 Howard Street!')">P0 Burst Pipe</button>
+      <button class="btn secondary small" onclick="sendQuick('Our server room HVAC chiller failed at 1200 Mission Street, my name is Sarah Chen')">P1 HVAC Outage</button>
+    </div>
+    <div id="chatBox" class="chat-box">
+      <div class="msg system">Click <b>Start Live Call Session</b> to connect directly to <code>/ws/conversation-relay</code> using Twilio's exact JSON protocol (<code>setup</code> / <code>prompt</code> / <code>interrupt</code> / <code>text</code> token stream).</div>
+    </div>
+    <div class="row">
+      <input id="utteranceInput" type="text" placeholder="Speak or type what the caller says..." onkeydown="if(event.key==='Enter') sendPrompt()" />
+      <button class="btn" onclick="sendPrompt()">Send Voice Prompt</button>
+    </div>
+
+    <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+      <h2><span>Trigger Real Twilio Outbound Call</span></h2>
+      <div class="row">
+        <input id="phoneInput" type="text" placeholder="+14155550199 (E.164 format)" />
+        <button class="btn secondary" onclick="triggerCall()">Dial Phone via Twilio</button>
+      </div>
+      <div id="callResult" style="font-size:0.8rem;color:var(--muted);">Configure <code>TWILIO_ACCOUNT_SID</code>, <code>TWILIO_AUTH_TOKEN</code>, and <code>TWILIO_PHONE_NUMBER</code> to place live phone calls.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>
+      <span>Real-Time Incident &amp; Crew Dispatch Board</span>
+      <span id="incCount" class="pill">0 Active</span>
+    </h2>
+    <div id="incidentsList">
+      <div style="color:var(--muted);font-size:0.86rem;">Waiting for incoming Twilio ConversationRelay calls...</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+let simWs = null;
+let curAgentEl = null;
+
+async function checkHealth() {
+  try {
+    const r = await fetch('/health');
+    const d = await r.json();
+    const el = document.getElementById('twilioStatus');
+    el.textContent = d.twilioConfigured ? 'Twilio Live Ready' : 'Simulator Mode (No Twilio Keys)';
+    if (d.twilioConfigured) el.classList.add('live');
+  } catch {}
+}
+
+function connectDashboard() {
+  const ws = new WebSocket(`${wsProto}//${location.host}/ws/dashboard`);
+  ws.onopen = () => {
+    const el = document.getElementById('dashStatus');
+    el.textContent = 'Dashboard Live';
+    el.classList.add('live');
+  };
+  ws.onmessage = (ev) => {
+    const data = JSON.parse(ev.data);
+    if (data.incidents) renderIncidents(data.incidents);
+    else if (data.incident) fetch('/api/incidents').then(r => r.json()).then(d => renderIncidents(d.incidents));
+  };
+  ws.onclose = () => setTimeout(connectDashboard, 2000);
+}
+
+function renderIncidents(list) {
+  document.getElementById('incCount').textContent = `${list.length} Active`;
+  const box = document.getElementById('incidentsList');
+  if (!list.length) {
+    box.innerHTML = '<div style="color:var(--muted);font-size:0.86rem;">Waiting for incoming calls...</div>';
+    return;
+  }
+  box.innerHTML = list.map(inc => `
+    <div class="incident-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <strong>${inc.ticketId || inc.callSid} · ${inc.category}</strong>
+        <div>
+          <span class="badge ${inc.severity}">${inc.severity}</span>
+          <span class="badge ${inc.dispatchStatus}">${inc.dispatchStatus}</span>
+        </div>
+      </div>
+      <div class="meta-grid">
+        <div>Location: <strong>${inc.location || 'Pending'}</strong></div>
+        <div>Caller: <strong>${inc.callerName || inc.callerPhone}</strong></div>
+        <div>Crew: <strong>${inc.assignedCrew ? inc.assignedCrew.name : 'Matching...'}</strong></div>
+        <div>ETA / SLA: <strong>${inc.assignedCrew ? inc.assignedCrew.etaMinutes + ' min' : '-'} / ${inc.slaMinutes}m SLA</strong></div>
+        <div>Safety Sent: <strong>${inc.safetyDelivered ? 'YES' : 'NO'}</strong></div>
+        <div>Barge-Ins: <strong>${inc.interruptCount}</strong> · SMS: <strong>${inc.smsSent ? 'SENT' : 'SIM'}</strong></div>
+      </div>
+      <div style="margin-top:8px;font-size:0.75rem;color:var(--muted);">SHA-256 Digest: <code>${inc.dispatchDigest.slice(0, 24)}...</code></div>
+    </div>
+  `).join('');
+}
+
+function appendMsg(role, text) {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+  return div;
+}
+
+function startSimCall() {
+  if (simWs && simWs.readyState === WebSocket.OPEN) simWs.close();
+  simWs = new WebSocket(`${wsProto}//${location.host}/ws/conversation-relay`);
+  simWs.onopen = () => {
+    const st = document.getElementById('simStatus');
+    st.textContent = 'Call Connected';
+    st.classList.add('live');
+    const callSid = 'CA' + Math.random().toString(16).slice(2, 12).toUpperCase();
+    simWs.send(JSON.stringify({ type: 'setup', callSid, from: '+14155550199', to: '+18005550100' }));
+    appendMsg('system', `Connected ConversationRelay session (${callSid}).`);
+    appendMsg('agent', 'Thank you for calling DispatchRelay 24/7 emergency dispatch. Briefly tell me what happened and your location so I can get the right crew moving.');
+  };
+  simWs.onmessage = (ev) => {
+    const frame = JSON.parse(ev.data);
+    if (frame.type === 'text') {
+      if (!curAgentEl) curAgentEl = appendMsg('agent', '');
+      if (frame.token) curAgentEl.textContent += frame.token;
+      document.getElementById('chatBox').scrollTop = document.getElementById('chatBox').scrollHeight;
+      if (frame.last) curAgentEl = null;
+    }
+  };
+}
+
+function sendPrompt() {
+  const inp = document.getElementById('utteranceInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  if (!simWs || simWs.readyState !== WebSocket.OPEN) {
+    startSimCall();
+    setTimeout(() => sendQuick(text), 250);
+    inp.value = '';
+    return;
+  }
+  appendMsg('caller', text);
+  simWs.send(JSON.stringify({ type: 'prompt', voicePrompt: text, lang: 'en-US' }));
+  inp.value = '';
+}
+
+function sendQuick(text) {
+  document.getElementById('utteranceInput').value = text;
+  sendPrompt();
+}
+
+function sendInterrupt() {
+  if (!simWs || simWs.readyState !== WebSocket.OPEN) return;
+  simWs.send(JSON.stringify({ type: 'interrupt', utteranceUntilInterrupt: curAgentEl ? curAgentEl.textContent : '' }));
+  curAgentEl = null;
+  appendMsg('system', 'Sent Twilio ConversationRelay {type: "interrupt"} — server cancelled active token stream.');
+}
+
+function sendDtmf(digit) {
+  if (!simWs || simWs.readyState !== WebSocket.OPEN) return;
+  simWs.send(JSON.stringify({ type: 'dtmf', digit }));
+  appendMsg('system', `Pressed DTMF key: ${digit}`);
+}
+
+async function triggerCall() {
+  const to = document.getElementById('phoneInput').value.trim();
+  const out = document.getElementById('callResult');
+  try {
+    const r = await fetch('/api/outbound-call', {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ to })
+    });
+    const d = await r.json();
+    out.textContent = r.ok ? `Dialing ${d.to} (CallSid: ${d.callSid})` : `Notice: ${d.detail}`;
+  } catch (e) {
+    out.textContent = `Error: ${e.message}`;
+  }
+}
+
+checkHealth();
+connectDashboard();
+</script>
+</body>
+</html>
